@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Declarative Deployer: planned functionality</title>
+<style>
+  :root {
+    --bg: #f7f8fa; --panel: #ffffff; --text: #1c2430; --muted: #5b6676; --line: #c9d1dc;
+    --accent: #2457c5; --accent-bg: #e8effc; --ok: #1f7a4d; --ok-bg: #e6f4ec;
+    --bad: #b3261e; --bad-bg: #fbeae9; --warn: #8a5a00; --warn-bg: #fdf3dc;
+    --scope-bg: #f0f2f6; --code-bg: #12171f; --code-text: #e6edf6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161d; --panel: #1b212b; --text: #e7ebf1; --muted: #9aa5b5; --line: #3a4455;
+      --accent: #7aa2ff; --accent-bg: #1f2c4a; --ok: #6fd3a0; --ok-bg: #173226;
+      --bad: #ff8d85; --bad-bg: #3b1f1d; --warn: #f0c36a; --warn-bg: #3a2f17;
+      --scope-bg: #232a36; --code-bg: #0b0e13; --code-text: #e6edf6;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 32px 24px 8px; max-width: 1080px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 28px; }
+  header p { margin: 0; color: var(--muted); max-width: 760px; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav ul { max-width: 1080px; margin: 0 auto; padding: 8px 24px; list-style: none; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav a { display: block; padding: 4px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 13px; }
+  nav a:hover { background: var(--accent-bg); color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 8px 24px 64px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 14px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  button { font: inherit; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 6px 12px; border-radius: 8px; }
+  .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Architecture diagram */
+  .diagram-wrap { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .diagram-wrap { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--text); }
+  svg .sub { fill: var(--muted); font-size: 11px; }
+  .node rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .node { cursor: pointer; }
+  .node:hover rect { stroke: var(--accent); }
+  .node.sel rect { stroke: var(--accent); stroke-width: 2.5; fill: var(--accent-bg); }
+  .node.out rect { stroke-dasharray: 5 4; fill: var(--scope-bg); }
+  .node.sre rect { stroke: var(--warn); }
+  .group { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 4; }
+  .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  .edge.dash { stroke-dasharray: 5 4; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 22px; height: 12px; border: 1.5px solid var(--line); border-radius: 3px; vertical-align: -2px; margin-right: 5px; background: var(--panel); }
+  .legend i.o { border-style: dashed; background: var(--scope-bg); }
+  .legend i.s { border-color: var(--warn); }
+  .detail h3 { margin: 0 0 6px; font-size: 16px; }
+  .detail .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); margin-bottom: 8px; }
+  .detail .tag.out { background: var(--scope-bg); color: var(--muted); }
+  .detail ul { margin: 6px 0 0; padding-left: 18px; }
+  .detail li { margin: 3px 0; }
+
+  /* Flows */
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .steps > li { counter-increment: s; margin: 0 0 8px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  details[open] { border-color: var(--accent); }
+  summary { cursor: pointer; padding: 9px 12px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+  summary::-webkit-details-marker { display: none; }
+  .steps summary::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); text-align: center; font-size: 12px; line-height: 22px; font-weight: 600; }
+  .steps summary.read::before { background: var(--scope-bg); color: var(--muted); }
+  summary b { font-weight: 600; }
+  summary span.s { color: var(--muted); font-size: 13px; }
+  .body { padding: 2px 14px 12px 44px; color: var(--text); }
+  .plain > summary::before { content: "+"; color: var(--accent); font-weight: 700; width: 14px; }
+  .plain[open] > summary::before { content: "−"; }
+  .plain .body { padding-left: 36px; }
+  .fail { margin-top: 12px; border-left: 4px solid var(--bad); background: var(--bad-bg); border-radius: 6px; padding: 10px 14px; }
+  .fail b { color: var(--bad); }
+  .okbox { margin-top: 12px; border-left: 4px solid var(--ok); background: var(--ok-bg); border-radius: 6px; padding: 10px 14px; }
+  .okbox b { color: var(--ok); }
+
+  /* Declaration example */
+  pre.code { background: var(--code-bg); color: var(--code-text); border-radius: 8px; padding: 14px; overflow-x: auto; margin: 0; font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .k { cursor: pointer; border-bottom: 1px dashed #7aa2ff; color: #9ecbff; }
+  .k:hover, .k.sel { background: #243456; }
+  .note { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--accent-bg); font-size: 14px; min-height: 64px; }
+  .out-list { margin: 0; padding-left: 18px; }
+  .out-list li { margin: 4px 0; }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--scope-bg); padding: 1px 5px; border-radius: 4px; }
+
+  /* Scenario */
+  .scn { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 14px; }
+  @media (max-width: 760px) { .scn { grid-template-columns: 1fr; } }
+  .scn-list { display: flex; flex-direction: column; gap: 6px; }
+  .scn-list button { text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 8px 10px; border-radius: 8px; }
+  .scn-list button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+  .verdict { display: inline-block; font-weight: 600; padding: 2px 10px; border-radius: 999px; font-size: 13px; margin-bottom: 8px; }
+  .verdict.pass { background: var(--ok-bg); color: var(--ok); }
+  .verdict.fail { background: var(--bad-bg); color: var(--bad); }
+  .verdict.warn { background: var(--warn-bg); color: var(--warn); }
+
+  /* Resource cards */
+  .res { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; color: var(--text); }
+  .res[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-bg); }
+  .res b { display: block; margin-bottom: 2px; }
+  .res.no { background: var(--scope-bg); color: var(--muted); cursor: default; }
+  .res-detail { margin-top: 12px; }
+
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; margin-right: 6px; }
+  .pill.in { background: var(--ok-bg); color: var(--ok); }
+  .pill.outp { background: var(--scope-bg); color: var(--muted); }
+  .pill.q { background: var(--warn-bg); color: var(--warn); }
+  ul.clean { margin: 6px 0 0; padding-left: 18px; }
+  ul.clean li { margin: 4px 0; }
+  footer { max-width: 1080px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Declarative Deployer</h1>
+  <p>A terminal tool that lets application developers request infrastructure resources by declaring what they need. It checks the request against SRE-owned policy and opens a GitHub pull request containing the Kubernetes manifests. Click any highlighted element on this page for more detail.</p>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#how">How it fits together</a></li>
+    <li><a href="#modes">Dry run and apply</a></li>
+    <li><a href="#example">Example declaration</a></li>
+    <li><a href="#ids">Resource ID rules</a></li>
+    <li><a href="#types">Resource types</a></li>
+    <li><a href="#scope">Scope</a></li>
+    <li><a href="#decisions">Decisions</a></li>
+    <li><a href="#open">Open questions</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<section id="problem">
+  <h2>The problem</h2>
+  <p class="lead">Application teams need resources in dev, test and prod, but they do not own the infrastructure and cannot create anything directly.</p>
+  <div class="grid3">
+    <div class="card"><b>Developers say what they need</b><br>A YAML declaration, with no Kubernetes knowledge required.</div>
+    <div class="card"><b>Mistakes are caught early</b><br>Strict validation and plain-language feedback before SRE ever sees the request.</div>
+    <div class="card"><b>SRE keeps control</b><br>Every change arrives as a pull request, with stricter rules for production.</div>
+  </div>
+  <p class="hint">Success looks like: developers can request a resource without knowing or owning Kubernetes, and invalid requests are caught before they reach the SRE team.</p>
+</section>
+
+<section id="how">
+  <h2>How it fits together</h2>
+  <p class="lead">The principle: declarative desired state, then strict validation, then generated infrastructure-as-code, then dry run or apply. Click any box.</p>
+  <div class="diagram-wrap">
+    <div class="card">
+      <svg viewBox="0 0 1040 480" role="img" aria-label="Architecture diagram">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor" style="color: var(--muted)"/>
+          </marker>
+        </defs>
+
+        <rect class="group" x="240" y="30" width="380" height="320" rx="12"/>
+        <text x="256" y="52" class="sub">Declarative Deployer (terminal application)</text>
+
+        <!-- edges -->
+        <path class="edge" d="M105 104 L105 126"/>
+        <path class="edge" d="M180 148 L215 148 L215 94 L260 94"/>
+        <path class="edge" d="M430 138 L430 148 L430 160"/>
+        <path class="edge" d="M430 204 L430 226"/>
+        <path class="edge" d="M430 270 L430 292"/>
+        <path class="edge" d="M680 182 L600 182"/>
+        <path class="edge" d="M430 336 L430 400"/>
+        <path class="edge" d="M450 425 L480 425"/>
+        <path class="edge dash" d="M650 425 L680 425"/>
+        <path class="edge dash" d="M850 425 L880 425"/>
+
+        <g class="node" data-id="dev" tabindex="0" role="button"><rect x="30" y="60" width="150" height="44" rx="8"/><text x="105" y="87" text-anchor="middle">Application developer</text></g>
+        <g class="node" data-id="decl" tabindex="0" role="button"><rect x="30" y="126" width="150" height="44" rx="8"/><text x="105" y="153" text-anchor="middle">Declaration (YAML)</text></g>
+
+        <g class="node" data-id="intake" tabindex="0" role="button"><rect x="260" y="72" width="340" height="44" rx="8"/><text x="430" y="99" text-anchor="middle">1. Declaration intake</text></g>
+        <g class="node" data-id="validator" tabindex="0" role="button"><rect x="260" y="160" width="340" height="44" rx="8"/><text x="430" y="187" text-anchor="middle">2. Validator + feedback reporter</text></g>
+        <g class="node" data-id="generator" tabindex="0" role="button"><rect x="260" y="226" width="340" height="44" rx="8"/><text x="430" y="253" text-anchor="middle">3. Manifest generator</text></g>
+        <g class="node" data-id="delivery" tabindex="0" role="button"><rect x="260" y="292" width="340" height="44" rx="8"/><text x="430" y="319" text-anchor="middle">4. Git delivery (apply only)</text></g>
+
+        <g class="node sre" data-id="policies" tabindex="0" role="button"><rect x="680" y="160" width="230" height="44" rx="8"/><text x="795" y="180" text-anchor="middle">Policies and docs</text><text x="795" y="196" text-anchor="middle" class="sub">SRE-owned files in this repo</text></g>
+
+        <g class="node" data-id="repo" tabindex="0" role="button"><rect x="260" y="400" width="190" height="50" rx="8"/><text x="355" y="421" text-anchor="middle">GitHub manifest repo</text><text x="355" y="438" text-anchor="middle" class="sub">branch + pull request</text></g>
+        <g class="node sre" data-id="review" tabindex="0" role="button"><rect x="480" y="400" width="170" height="50" rx="8"/><text x="565" y="421" text-anchor="middle">SRE review + merge</text><text x="565" y="438" text-anchor="middle" class="sub">by hand</text></g>
+        <g class="node out" data-id="orch" tabindex="0" role="button"><rect x="680" y="400" width="170" height="50" rx="8"/><text x="765" y="421" text-anchor="middle">Orchestrator</text><text x="765" y="438" text-anchor="middle" class="sub">out of scope</text></g>
+        <g class="node out" data-id="cluster" tabindex="0" role="button"><rect x="880" y="400" width="150" height="50" rx="8"/><text x="955" y="421" text-anchor="middle">Cluster</text><text x="955" y="438" text-anchor="middle" class="sub">+ CloudNativePG</text></g>
+      </svg>
+      <div class="legend">
+        <span><i></i>Built in this version</span>
+        <span><i class="s"></i>SRE-owned or manual</span>
+        <span><i class="o"></i>Out of scope for now</span>
+      </div>
+      <p class="hint">Dry run reads the manifest repository (main branch and open pull requests) during step 2, and stops after step 3 without delivering anything.</p>
+    </div>
+    <div class="card detail" id="nodeDetail" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="modes">
+  <h2>Dry run and apply</h2>
+  <p class="lead">Both modes share the same validation. Only apply delivers anything. Open each step for detail.</p>
+  <div class="tabs">
+    <button class="tab" id="tabDry" aria-pressed="true">Dry run</button>
+    <button class="tab" id="tabApply" aria-pressed="false">Apply</button>
+  </div>
+  <div id="flow"></div>
+</section>
+
+<section id="example">
+  <h2>Example declaration</h2>
+  <p class="lead">The format decided for the first version (see docs/PROJECT.md for every field). Click the underlined words.</p>
+  <div class="grid2">
+    <div>
+<pre class="code"><span class="k" data-k="env">environment</span>: dev
+resources:
+  - <span class="k" data-k="kind">kind</span>: namespace
+    <span class="k" data-k="id">id</span>: orders
+
+  - kind: database
+    id: orders-db
+    <span class="k" data-k="ns">namespace</span>: orders
+    <span class="k" data-k="abstract">version</span>: "16"
+    <span class="k" data-k="abstract">size</span>: small
+
+  - kind: deployment
+    id: orders-api
+    namespace: orders
+    image: registry.example.com/orders-api:1.4.0
+    replicas: 2
+    <span class="k" data-k="uses">uses</span>: [orders-db]
+
+  - kind: service
+    id: orders-api-svc
+    namespace: orders
+    <span class="k" data-k="target">target</span>: orders-api
+    port: 8080</pre>
+      <div class="note" id="kNote">Click an underlined word to see what it means.</div>
+    </div>
+    <div class="card">
+      <b>What the tool generates (one commit, one pull request)</b>
+      <ul class="out-list">
+        <li><code>orders</code>: a <code>Namespace</code> manifest at <code>resources/orders.yaml</code>. Each resource gets one file named after its ID, labelled with its environment and kind.</li>
+        <li><code>orders-db</code>: a CloudNativePG <code>Cluster</code> manifest. The operator then creates the services <code>orders-db-rw</code> / <code>-ro</code> / <code>-r</code> and a credentials secret <code>orders-db-app</code>.</li>
+        <li><code>orders-api</code>: a <code>Deployment</code> manifest. Its database host points at <code>orders-db-rw</code>, and its credentials are a reference to the secret <code>orders-db-app</code>. No password appears in any file.</li>
+        <li><code>orders-api-svc</code>: a <code>Service</code> manifest. Its own ID, because an ID is unique across all kinds.</li>
+        <li>A note for the SRE team, in the pull request body: the CloudNativePG operator must already exist in the target cluster.</li>
+      </ul>
+      <p class="hint">Every manifest in a declaration travels together, so an app and its database are delivered as one unit or not at all.</p>
+    </div>
+  </div>
+</section>
+
+<section id="ids">
+  <h2>Resource ID rules</h2>
+  <p class="lead">Git is the only record of which IDs exist: one path per ID, across all environments and all kinds (a deployment and its service need different IDs). Pick a situation to see what happens.</p>
+  <div class="card scn">
+    <div class="scn-list" id="scnList"></div>
+    <div id="scnOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="types">
+  <h2>Supported resource types</h2>
+  <p class="lead">Click a type for detail. The tool only creates new resources and never edits or deletes existing ones.</p>
+  <div class="grid3" id="resGrid"></div>
+  <div class="card res-detail" id="resDetail" hidden></div>
+</section>
+
+<section id="scope">
+  <h2>Scope</h2>
+  <div class="grid2">
+    <div class="card">
+      <b><span class="pill in">In scope</span></b>
+      <ul class="clean">
+        <li>Python code that reads a YAML declaration, validates it, reports problems, and generates Kubernetes manifests</li>
+        <li>Delivering manifests to a GitHub repository as a pull request</li>
+        <li>Creating new resources only</li>
+        <li>Terminal interface, with dry run and apply modes</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b><span class="pill outp">Out of scope for now</span></b>
+      <ul class="clean">
+        <li>Web UI, HTTP requests and API calls</li>
+        <li>Reading declarations from a repository</li>
+        <li>Container image artifacts</li>
+        <li>Applying manifests to a cluster</li>
+        <li>Editing or deleting existing resources</li>
+      </ul>
+    </div>
+  </div>
+  <details class="plain" style="margin-top:12px">
+    <summary><b>Possible future enhancements</b></summary>
+    <div class="body"><ul class="clean">
+      <li>JSON declarations</li>
+      <li>Helm or Terraform output (for example for cloud resources outside the cluster)</li>
+      <li>A web UI with a form that triggers the same service</li>
+      <li>Repository intake of declarations</li>
+      <li>Container artifact generation</li>
+      <li>Checking the cluster for the database operator, then installing it or opening an SRE-reviewed pull request for it</li>
+    </ul></div>
+  </details>
+</section>
+
+<section id="decisions">
+  <h2>Decisions made so far</h2>
+  <p class="lead">Each one is recorded in <code>docs/adr/</code> or <code>docs/PROJECT.md</code>. Open one to see the reasoning.</p>
+  <details class="plain"><summary><b>Git is the source of truth</b> <span class="s">ADR 0004</span></summary>
+    <div class="body">Resource IDs are tracked by the manifest repository itself: one path per ID. A pull request opens against main, and nothing is pushed straight to main. This replaced an earlier plan for a PostgreSQL registry that would have needed hosting, credentials and its own cleanup logic. <br><br><b>Trade-off:</b> uniqueness holds within one repository. If resources are later spread across several repositories or clusters, a registry would need to be reconsidered. <br><b>Also considered:</b> a Downloads folder output (developers would carry files by hand) and Terraform in place of Kubernetes manifests (the resources are Kubernetes objects the cluster already reconciles).</div></details>
+  <details class="plain" style="margin-top:8px"><summary><b>Resource IDs are unique across all kinds</b> <span class="s">ADR 0005</span></summary>
+    <div class="body">A deployment and its service cannot share a name, because the ID alone is the key and each ID has one path in the repository. <br><br><b>Trade-off:</b> developers choose distinct IDs such as <code>orders-api</code> and <code>orders-api-svc</code>. <br><b>Also considered:</b> uniqueness per kind and ID together, which would put the kind in the repository path.</div></details>
+  <details class="plain" style="margin-top:8px"><summary><b>One environment per declaration</b> <span class="s">PROJECT.md</span></summary>
+    <div class="body">A declaration targets dev, test or prod, never a mix, so each pull request can be reviewed to the standard of its environment and an error in one stage cannot block another. A per-resource override could be added later without breaking existing files.</div></details>
+  <details class="plain" style="margin-top:8px"><summary><b>Databases are operator-managed with CloudNativePG</b> <span class="s">ADR 0003</span></summary>
+    <div class="body">PostgreSQL only. The operator gives backups, failover and upgrades without the tool or developers owning that logic. The tool does not check the cluster, so each apply that includes a database delivers a note for SRE that the operator must already be installed. <br><br><b>Also considered:</b> a self-managed StatefulSet (leaves backups and upgrades to SRE) and a cloud-managed database through a control plane such as Crossplane (needs cloud credentials and software not set up).</div></details>
+  <details class="plain" style="margin-top:8px"><summary><b>Apply succeeds when the pull request is created</b> <span class="s">PROJECT.md</span></summary>
+    <div class="body">If any step fails, including opening the pull request, cleanup deletes the pushed branch and local files and tells the user that no pull request was created. Resources themselves are created later, only when SRE merges the pull request and an orchestrator applies it.</div></details>
+  <details class="plain" style="margin-top:8px"><summary><b>Apps refer to databases with a <code>uses</code> list</b> <span class="s">PROJECT.md</span></summary>
+    <div class="body">Pods and deployments list the Resource IDs of their databases. The validator requires each database to be in the same declaration or already on main, and in the same environment; a database that exists only in an open pull request cannot be linked to yet. Credentials are never in manifests: the operator generates them, and they are handled outside this service.</div></details>
+</section>
+
+<section id="open">
+  <h2>Open questions</h2>
+  <p class="lead">None of these blocks the start of implementation.</p>
+  <div class="card">
+    <ul class="clean">
+      <li><span class="pill q">Credentials</span> The tool uses the <code>gh</code> CLI, so the SRE team building it uses their own login. How application developers are later issued credentials is not decided.</li>
+      <li><span class="pill q">ID length</span> Databases are limited to 40 characters (63 for other kinds). The 40 is a starting value to confirm on the local test cluster.</li>
+      <li><span class="pill q">Policies</span> Two starter rules exist (image tags, and at least 2 replicas in prod). Everything beyond that, including per-team differences, is for the SRE team to write.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+<footer>Generated from docs/PROJECT.md, GLOSSARY.md and docs/adr/. Update those files first if something here looks out of date.</footer>
+
+<script>
+(function () {
+  // ---------- Architecture diagram details ----------
+  var NODES = {
+    dev: { title: "Application developer", tag: "Actor", html:
+      "<p>Runs the tool in their own terminal and writes declaration files. Does not need to know or own Kubernetes.</p><ul><li>Has access to the manifest repository, authenticated over SSH</li><li>Reads the tool's plain-language feedback and fixes problems before SRE is involved</li></ul>" },
+    decl: { title: "Declaration (YAML)", tag: "Input", html:
+      "<p>The developer's statement of what they want: the resources, their desired state, and the single environment (dev, test or prod) they all belong to.</p><ul><li>YAML only in this version; JSON is a future option</li><li>Describes the outcome, never the implementation steps</li></ul>" },
+    intake: { title: "Declaration intake", tag: "Step 1", html:
+      "<p>Reads the declaration file and turns it into something the later steps can check.</p><ul><li>Reports unreadable or malformed files straight away, with the location of the problem</li></ul>" },
+    validator: { title: "Validator and feedback reporter", tag: "Step 2", html:
+      "<p>Checks the request against policy and against the manifest repository, and explains any problem in plain language so it can be fixed quickly.</p><ul><li>Each Resource ID must be new: not on main and not in an open pull request</li><li>Every <code>uses</code>, <code>namespace</code> and <code>target</code> link must point to the right kind of resource in the same environment, in this declaration or already on main</li><li>Unknown or misspelled fields are errors, with a &quot;did you mean&quot; hint</li><li>Production gets stricter rules than dev and test</li><li>Resource IDs must be valid Kubernetes names, within the length limit</li><li>If the repository cannot be read, the step fails rather than skipping the check</li></ul><p>Both dry run and apply run this step. Errors block and give a non-zero exit code; warnings do not block.</p>" },
+    generator: { title: "Manifest generator", tag: "Step 3", html:
+      "<p>Turns a valid declaration into Kubernetes manifest files.</p><ul><li>A database request becomes a CloudNativePG <code>Cluster</code></li><li>Apps get a database host and a reference to the operator's credentials secret, never a password</li><li>Adds a note for SRE when the operator must already exist in the cluster</li></ul><p>Dry run stops after this step and shows what would be created.</p>" },
+    delivery: { title: "Git delivery", tag: "Step 4, apply only", html:
+      "<p>Commits all manifests together on a new branch and opens a pull request against main.</p><ul><li>Nothing is pushed directly to main</li><li>If any step fails, the branch and local files are cleaned up and the user is told that no pull request was created</li></ul>" },
+    policies: { title: "Policies and docs", tag: "SRE-owned", html:
+      "<p>Files in this repository that define what is allowed. The SRE team writes and maintains them.</p><ul><li>The production and per-team rules are not defined yet</li></ul>" },
+    repo: { title: "GitHub manifest repository", tag: "Source of truth", html:
+      "<p>Holds every manifest, one path per Resource ID, across all environments. It is the only record of which IDs exist.</p><ul><li>Git enforces uniqueness; no separate registry</li><li>Dry run and apply both read it; only apply writes to it</li></ul>" },
+    review: { title: "SRE review and merge", tag: "Manual step", html:
+      "<p>SRE reviews the pull request and merges it. This is where production changes get their human check.</p><ul><li>If two pull requests add the same new ID at nearly the same time, the second shows a merge conflict here</li><li>Closing a pull request without merging frees its IDs</li></ul>" },
+    orch: { title: "Orchestrator", tag: "Out of scope", html:
+      "<p>Something like Argo CD or Flux that applies the merged manifests to the cluster. This tool's output ends at the merged pull request.</p>" },
+    cluster: { title: "Cluster and CloudNativePG", tag: "Out of scope", html:
+      "<p>The target Kubernetes cluster. Installing it and the CloudNativePG operator is the SRE team's job and must happen before database manifests are applied. The tool does not check the cluster in this version.</p><ul><li>Future: the UI app could check for the operator and install it, or open a reviewed pull request for it</li></ul>" }
+  };
+  var nodeEls = document.querySelectorAll(".node");
+  var detail = document.getElementById("nodeDetail");
+  function showNode(id) {
+    var n = NODES[id]; if (!n) return;
+    nodeEls.forEach(function (e) { e.classList.toggle("sel", e.getAttribute("data-id") === id); });
+    var out = (n.tag === "Out of scope");
+    detail.innerHTML = '<span class="tag' + (out ? " out" : "") + '">' + n.tag + "</span><h3>" + n.title + "</h3>" + n.html;
+  }
+  nodeEls.forEach(function (e) {
+    var id = e.getAttribute("data-id");
+    e.addEventListener("click", function () { showNode(id); });
+    e.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showNode(id); } });
+  });
+  showNode("validator");
+
+  // ---------- Dry run / apply flows ----------
+  var FLOWS = {
+    dry: {
+      steps: [
+        ["Read the declaration", "Parse the YAML file.", "Malformed files are reported with the location of the problem."],
+        ["Read the manifest repository", "Fetch main and the open pull requests, read-only.", "This is how the tool knows which Resource IDs are already taken. Nothing is changed in the repository.", true],
+        ["Validate", "Check policy, ID uniqueness, <code>uses</code> links and environment rules.", "Production is held to stricter rules. Errors and warnings are explained in plain language."],
+        ["Generate manifests in memory", "Work out exactly what would be created.", "Includes the generated database and app manifests and the note for SRE about the operator."],
+        ["Report", "Show a summary of changes, errors and potential issues.", "No branch, commit or pull request is created."]
+      ],
+      end: '<div class="okbox"><b>Result:</b> a summary only. Safe to run as often as you like.</div>'
+    },
+    apply: {
+      steps: [
+        ["Read the declaration", "Parse the YAML file.", "Same as dry run."],
+        ["Read the manifest repository", "Fetch main and the open pull requests.", "Same read as dry run, so a duplicate ID is caught before any write.", true],
+        ["Validate", "Policy, ID uniqueness, <code>uses</code> links, environment rules.", "If validation fails, apply stops here and nothing is written."],
+        ["Generate manifests", "Produce all manifest files, plus the operator note for SRE if a database is included.", "Everything for the declaration is generated before anything is delivered."],
+        ["Commit to a new branch", "One commit holds all of the manifests together.", "An app and its database travel as one unit."],
+        ["Push and open a pull request", "Push the branch over SSH, then open a pull request against main.", "Opening the pull request needs GitHub API access or the <code>gh</code> CLI."],
+        ["Report success", "Tell the user the pull request was created, with its link.", "Success means the pull request was created without errors. Resources exist only after SRE merges it and an orchestrator applies it."]
+      ],
+      end: '<div class="fail"><b>If any step fails</b><br>A cleanup block deletes the pushed branch (if there is one) and the local working files, then tells the user that no pull request was created. The result is all or nothing: a half-delivered request never exists.</div>' +
+           '<div class="okbox"><b>Result:</b> one pull request containing every manifest, awaiting SRE review.</div>'
+    }
+  };
+  var flowEl = document.getElementById("flow");
+  var tabDry = document.getElementById("tabDry"), tabApply = document.getElementById("tabApply");
+  function renderFlow(kind) {
+    var f = FLOWS[kind];
+    var html = '<ol class="steps">';
+    f.steps.forEach(function (s) {
+      html += '<li><details><summary' + (s[3] ? ' class="read"' : "") + "><b>" + s[0] + '</b> <span class="s">' + s[1] + '</span></summary><div class="body">' + s[2] + "</div></details></li>";
+    });
+    html += "</ol>" + f.end;
+    flowEl.innerHTML = html;
+    tabDry.setAttribute("aria-pressed", kind === "dry");
+    tabApply.setAttribute("aria-pressed", kind === "apply");
+  }
+  tabDry.addEventListener("click", function () { renderFlow("dry"); });
+  tabApply.addEventListener("click", function () { renderFlow("apply"); });
+  renderFlow("dry");
+
+  // ---------- Declaration keywords ----------
+  var KEYS = {
+    env: "<b>environment</b>: which stage the whole declaration is for (dev, test or prod); every resource in the file shares it. Production is checked against stricter policies. Links must stay inside one environment: an app and its database or namespace must be in the same one.",
+    ns: "<b>namespace</b>: names the namespace resource this one lives in, by Resource ID. Required on every kind except namespace. It must be in this declaration or already on main, and in the same environment.",
+    target: "<b>target</b>: names the pod or deployment a service exposes, by Resource ID. The service needs its own ID, different from its target's.",
+    kind: "<b>kind</b>: the type of resource. In this version: pod, deployment, namespace, service or database. Nodes are not supported.",
+    id: "<b>id</b>: the Resource ID. It must be unique across every environment and every kind, and must be a valid Kubernetes name of at most 63 characters (40 for databases, because the operator adds suffixes).",
+    abstract: "<b>version, size</b>: an abstract request, with no operator details. The tool maps it to a CloudNativePG cluster. PostgreSQL is the only supported engine (an optional <code>engine</code> field must say <code>postgresql</code> if present).",
+    uses: "<b>uses</b>: a list of database Resource IDs, allowed on pods and deployments. The validator requires each database to exist (in this declaration or on main) and to be in the same environment. The tool then wires up the host and a reference to the credentials secret for each one."
+  };
+  var kNote = document.getElementById("kNote");
+  var kEls = document.querySelectorAll(".k");
+  kEls.forEach(function (e) {
+    e.setAttribute("tabindex", "0"); e.setAttribute("role", "button");
+    function go() { kEls.forEach(function (x) { x.classList.toggle("sel", x === e); }); kNote.innerHTML = KEYS[e.getAttribute("data-k")]; }
+    e.addEventListener("click", go);
+    e.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+  });
+
+  // ---------- Resource ID scenarios ----------
+  var SCN = [
+    { label: "A brand-new ID", v: "pass", vt: "Passes",
+      html: "<p>The ID is not on main and not in any open pull request, so validation passes.</p><p><b>Apply:</b> branch, commit and pull request are created.</p>" },
+    { label: "ID already on main", v: "fail", vt: "Rejected",
+      html: "<p>A merged manifest already uses this ID. The tool tells the user to choose a different ID. Nothing is created.</p><p>This is how the same resource is prevented from being requested twice.</p>" },
+    { label: "ID in an open pull request", v: "fail", vt: "Rejected",
+      html: "<p>Someone else's pull request already claims the ID. The tool checks open pull requests as well as main, so the user is asked to pick a different ID, or wait until that pull request is resolved.</p>" },
+    { label: "ID in a pull request that was closed without merging", v: "pass", vt: "Passes",
+      html: "<p>Closing a pull request without merging frees its IDs. The ID is available again.</p>" },
+    { label: "Two people open pull requests for the same new ID at once", v: "warn", vt: "Caught at merge",
+      html: "<p>Both requests pass validation, because neither exists yet when the other checks. When SRE merges the first, the second shows a merge conflict on the same path, and SRE sees it.</p><p>Git keeps uniqueness, so no separate registry is needed.</p>" },
+    { label: "Push works, but opening the pull request fails", v: "warn", vt: "Cleaned up",
+      html: "<p>The cleanup block deletes the pushed branch and the local files, then tells the user that no pull request was created and nothing was reserved. The user can simply try again.</p>" },
+    { label: "A prod app uses a dev database", v: "fail", vt: "Rejected",
+      html: "<p>A <code>uses</code> link must stay inside one environment. A declaration has a single environment, so this happens when it links to a database already on main, whose environment is read from its labels. The validator rejects the link and says which environments differ, before anything is generated. Links to a resource that exists only in an open pull request are rejected too, until that pull request merges.</p>" }
+  ];
+  var scnList = document.getElementById("scnList"), scnOut = document.getElementById("scnOut");
+  function showScn(i) {
+    var s = SCN[i];
+    Array.prototype.forEach.call(scnList.children, function (b, j) { b.setAttribute("aria-pressed", j === i); });
+    scnOut.innerHTML = '<span class="verdict ' + s.v + '">' + s.vt + "</span><h3 style='margin:0 0 6px;font-size:16px'>" + s.label + "</h3>" + s.html;
+  }
+  SCN.forEach(function (s, i) {
+    var b = document.createElement("button"); b.textContent = s.label; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () { showScn(i); }); scnList.appendChild(b);
+  });
+  showScn(0);
+
+  // ---------- Resource types ----------
+  var RES = [
+    { n: "Namespace", s: "A named space that groups resources", d: "A basic Kubernetes grouping. Requested like any other resource, with a unique Resource ID. Every other kind names its namespace with a <code>namespace</code> link." },
+    { n: "Pod", s: "One running unit of an app", d: "A single running instance. Most apps will use a Deployment instead, which keeps pods running and replaces failed ones." },
+    { n: "Deployment", s: "An app that keeps itself running", d: "Keeps the requested number of copies of an app running. Can declare <code>uses</code> to connect to a database, and receives the host and a credentials-secret reference automatically." },
+    { n: "Service", s: "A stable address for an app", d: "Gives other workloads a stable name to reach an app. Names the pod or deployment it exposes with <code>target</code>, and needs its own ID." },
+    { n: "Database", s: "PostgreSQL via CloudNativePG", d: "Requested in abstract terms (version, size). The tool generates a CloudNativePG <code>Cluster</code>, and the operator handles backups, failover and upgrades. Passwords are generated by the operator and never appear in a manifest. Requires the operator to exist in the cluster, which the SRE note in the pull request reminds SRE of. Only PostgreSQL is supported, and IDs are limited to 40 characters." },
+    { n: "Node", s: "Not supported", d: "", no: true }
+  ];
+  var grid = document.getElementById("resGrid"), rd = document.getElementById("resDetail"), cur = -1;
+  RES.forEach(function (r, i) {
+    var b = document.createElement("button"); b.className = "res" + (r.no ? " no" : "");
+    b.innerHTML = "<b>" + r.n + "</b><span>" + r.s + "</span>"; b.setAttribute("aria-expanded", "false");
+    if (r.no) { b.disabled = true; }
+    else b.addEventListener("click", function () {
+      var open = cur === i; cur = open ? -1 : i;
+      Array.prototype.forEach.call(grid.children, function (c, j) { c.setAttribute("aria-expanded", j === cur); });
+      rd.hidden = open; if (!open) rd.innerHTML = "<b>" + r.n + "</b><p style='margin:6px 0 0'>" + r.d + "</p>";
+    });
+    grid.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
