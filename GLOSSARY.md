@@ -17,7 +17,7 @@ The globally unique name that identifies one **Resource**, across all **Environm
 _Avoid_: Name, key, identifier
 
 **Uses**:
-A declared link from one **Resource** to a database **Resource**, by its **Resource ID**. Both must be in the same **Environment**.
+A declared link from one **Resource** to a database **Resource**, by its **Resource ID**. Both must be in the same **Environment** and the same namespace.
 _Avoid_: Depends on, binds to, connection
 
 **Namespace reference**:
@@ -25,8 +25,12 @@ A declared link from a pod, deployment, service or database **Resource** to the 
 _Avoid_: Placement, parent, scope
 
 **Target**:
-A declared link from a service **Resource** to the pod or deployment **Resource** it exposes, by its **Resource ID**. Both must be in the same **Environment**.
+A declared link from a service **Resource** to the pod or deployment **Resource** it exposes, by its **Resource ID**. Both must be in the same **Environment** and the same namespace.
 _Avoid_: Selector, backend, points to
+
+**Cluster-scoped resource**:
+A **Resource** that belongs to no namespace, so any **Resource** may link to it; today only the namespace **Resource**. Every other **Resource** may link only within its own namespace.
+_Avoid_: Global resource, unnamespaced resource
 
 **Environment**:
 The stage a **Resource** is for: dev, test or prod. A **Declaration** has exactly one **Environment**; a **Resource** takes the **Environment** of the **Declaration** it came from. Production is held to stricter **Policies**.

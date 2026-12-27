@@ -31,7 +31,7 @@ Data flow: YAML declaration, then validation against repo-hosted policy files an
 Idempotency: Git is the source of truth. Each Resource ID can exist only once in the manifest repository, across all environments and all kinds (ADR 0005). Resubmitting a request for an existing Resource ID, whether it is already on the main branch or in an open pull request, is an error that prompts the user to change the request. A Resource ID in a pull request that is closed without merging becomes free again. If two pull requests for the same new ID are opened at nearly the same time, both pass validation, but the second cannot be merged because it conflicts with the first, and SRE sees the conflict.
 
 ## Declaration format and rules
-Decided for the local-development milestone (XPLAT-14).
+Decided for the local-development milestone (XPLAT-14). The standalone schema doc is [declaration-format.md](declaration-format.md), with examples in `docs/examples/`.
 
 ```yaml
 environment: dev            # one per declaration: dev, test or prod
@@ -64,7 +64,7 @@ resources:
 | service | `id`, `namespace`, `target`, `port` | none |
 | database | `id`, `namespace`, `version`, `size` | `engine` (default and only value `postgresql`) |
 
-**Links.** `uses` (pod or deployment to databases, a list), `namespace` (every kind except namespace to a namespace) and `target` (service to a pod or deployment) each name a Resource ID. A link must point at the right kind, at a resource in the same environment, and at a resource that is in the same declaration or already on the main branch of the manifest repository. A resource that exists only in an open pull request cannot be linked to: the error names the pull request and says to wait for the merge. (The ID itself is still reserved by that pull request.)
+**Links.** `uses` (pod or deployment to databases, a list), `namespace` (every kind except namespace to a namespace) and `target` (service to a pod or deployment) each name a Resource ID. A link must point at the right kind, at a resource in the same environment, at a resource in the same namespace or a cluster-scoped one (today only a namespace), and at a resource that is in the same declaration or already on the main branch of the manifest repository. A resource that exists only in an open pull request cannot be linked to: the error names the pull request and says to wait for the merge. (The ID itself is still reserved by that pull request.)
 
 **IDs.** Unique across all kinds and environments (ADR 0005). Valid Kubernetes names, at most 63 characters, and at most 40 for databases (the operator adds suffixes). The 40 is a starting value to confirm on the local test cluster.
 

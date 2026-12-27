@@ -1,0 +1,25 @@
+# An app that uses a database: namespace, database, deployment, service.
+# Every link (namespace, uses, target) stays inside the `orders` namespace.
+environment: test
+resources:
+  - kind: namespace
+    id: orders
+
+  - kind: database
+    id: orders-db          # at most 40 characters for databases
+    namespace: orders
+    version: "16"          # PostgreSQL major version, quoted so YAML keeps it a string
+    size: small            # small, medium or large
+
+  - kind: deployment
+    id: orders-api
+    namespace: orders
+    image: registry.example.com/orders-api:1.4.0
+    replicas: 2
+    uses: [orders-db]      # Resource IDs of databases in the same namespace
+
+  - kind: service
+    id: orders-api-svc     # IDs are unique across kinds, so not `orders-api`
+    namespace: orders
+    target: orders-api     # a pod or deployment in the same namespace
+    port: 8080

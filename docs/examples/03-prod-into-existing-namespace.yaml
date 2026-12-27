@@ -1,0 +1,17 @@
+# A prod declaration that adds to a namespace already on the main branch of the
+# manifest repository, so the namespace is not declared again.
+# Prod is held to stricter policies: a pinned image tag and at least 2 replicas.
+environment: prod
+resources:
+  - kind: database
+    id: billing-db
+    namespace: billing     # exists already in the manifest repository (prod)
+    version: "16"
+    size: large
+
+  - kind: deployment
+    id: billing-worker
+    namespace: billing
+    image: registry.example.com/billing-worker:3.0.2   # `latest` or no tag is an error in prod
+    replicas: 3            # fewer than 2 is an error in prod
+    uses: [billing-db]

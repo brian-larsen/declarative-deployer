@@ -1,0 +1,9 @@
+# Smallest useful declaration: a namespace and a pod in it. No database.
+environment: dev
+resources:
+  - kind: namespace
+    id: scratch
+  - kind: pod
+    id: scratch-debug
+    namespace: scratch
+    image: registry.example.com/debug-tools:2.1.0
