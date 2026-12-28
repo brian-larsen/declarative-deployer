@@ -5,7 +5,7 @@ Goal: the SRE team building the tool can test every in-scope piece locally on th
 ## Decisions to make first
 All decided; the details are in `docs/PROJECT.md` ("Declaration format and rules") and ADR 0005.
 - [x] Declaration file format: kinds, required fields, one `environment` per declaration, `id`, and the `uses`, `namespace` and `target` links.
-- [x] How the tool opens a pull request: the `gh` CLI behind a thin wrapper, using the SRE developer's own `gh` login.
+- [x] How the tool opens a pull request: the `gh` CLI behind a thin wrapper, using the SRE developer's own `gh` login. Setup is in `docs/local-setup.md` (XPLAT-16).
 - [x] Database ID length limit: 40 characters (63 for other kinds). To be confirmed on the local test cluster.
 - [x] A minimal first set of policies: image tag rule (warning in dev and test, error in prod) and a prod minimum of 2 deployment replicas.
 - [ ] Tooling for the Python project (language version, libraries, test runner). Deferred; decide in the project skeleton ticket.

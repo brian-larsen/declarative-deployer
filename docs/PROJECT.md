@@ -78,7 +78,7 @@ resources:
 
 **Manifest repository layout.** One file per Resource at `resources/<id>.yaml`, possibly holding several Kubernetes documents. Every object carries the labels `declarative-deployer/environment` and `declarative-deployer/kind`, so the validator can read an existing resource's environment and kind from main. The validator ignores everything else in the repository.
 
-**Command line.** `deployer dry-run <file>` and `deployer apply <file>`. The repository comes from `--repo owner/name`, falling back to the `DEPLOYER_MANIFEST_REPO` environment variable; the base branch is `main`. Pull requests are opened with the `gh` CLI behind a thin wrapper module, so the GitHub API could replace it later. If the repository cannot be read (for example `gh` is not logged in or the network is down), both modes fail with a plain-language message and a non-zero exit code; there is no offline mode.
+**Command line.** `deployer dry-run <file>` and `deployer apply <file>`. The repository comes from `--repo owner/name`, falling back to the `DEPLOYER_MANIFEST_REPO` environment variable; the base branch is `main`. Pull requests are opened with the `gh` CLI behind a thin wrapper module, so the GitHub API could replace it later (XPLAT-16). The CLI was chosen over the API because the developer's own `gh` login supplies the credentials, so the tool stores and handles no token, and API calls stay out of scope. Because the wrapper is one module, the choice is cheap to reverse, so it has no ADR. `gh` is used in both modes: dry run reads open pull requests and the files they touch, and apply opens the pull request. Branch push and branch cleanup use SSH, not `gh`. Credentials are set up as in [local-setup.md](local-setup.md). If the repository cannot be read (for example `gh` is not logged in or the network is down), both modes fail with a plain-language message and a non-zero exit code; there is no offline mode.
 
 **Pull request.** Branch name `deployer/<environment>/<utc-timestamp>`. The body has an environment line, a table of resources, any warnings, and, when a database is included, the note that the CloudNativePG operator must already exist in the cluster. The note is not a file in the repository.
 
@@ -106,10 +106,9 @@ resources:
 - Once the full UI app exists: check the cluster for the required database operator, then either install it automatically or open a PR in a repo for SRE review before an orchestrator processes the generated files.
 
 ## Open questions
-- The manifest repository is on GitHub. SSH covers pushing the branch, but opening a pull request needs the GitHub API or the `gh` command-line tool and its credentials, which developers also need. How are those credentials issued?
 - The database ID limit of 40 characters is a starting value, to be confirmed against the CloudNativePG operator's suffixes on the local test cluster.
 - Policies beyond the two starter rules, including any per-team differences, are not defined yet. The SRE team will define them.
-- How application developers (not the SRE team building the tool) get `gh` credentials is not decided.
+- How application developers (not the SRE team building the tool) get `gh` credentials is not decided. The SRE team's local setup is decided (XPLAT-16): see [local-setup.md](local-setup.md).
 
 ## Notes for later
 - Implementation language is Python.
