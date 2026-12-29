@@ -11,8 +11,8 @@ All decided; the details are in `docs/PROJECT.md` ("Declaration format and rules
 - [ ] Tooling for the Python project (language version, libraries, test runner). Deferred; decide in the project skeleton ticket.
 
 ## Environment setup
-- [ ] A throwaway GitHub repository to act as the manifest repository, with SSH access for the SRE developers.
-- [ ] A local test cluster using `kind` (already installed, with Docker) and the CloudNativePG operator installed, used only to check that generated manifests are accepted. The tool never applies them.
+- [x] A throwaway GitHub repository to act as the manifest repository, with SSH access for the SRE developers.
+- [x] A local test cluster using `kind` (already installed, with Docker) and the CloudNativePG operator installed, used only to check that generated manifests are accepted. The tool never applies them.
 
 ## Build, in dependency order
 - [ ] Python project skeleton: package, terminal entry point (`deployer dry-run` and `deployer apply`, `--repo` flag and `DEPLOYER_MANIFEST_REPO`), test runner.

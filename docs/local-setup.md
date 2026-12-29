@@ -50,6 +50,41 @@ export DEPLOYER_MANIFEST_REPO=brian-larsen/<throwaway-repo>
 
 or pass `--repo owner/name`.
 
+## 5. Create the throwaway manifest repository (one time)
+
+Already done for this project; repeat only if the repository is deleted. It is private, with `main` as the default branch and one initial commit (README and `resources/.gitkeep`) so there is a `main` to branch from:
+
+```bash
+gh repo create brian-larsen/deployment-manifests-demo --private
+```
+
+Check that you can push and delete a branch over SSH:
+
+```bash
+git clone git@github.com:brian-larsen/deployment-manifests-demo.git && cd deployment-manifests-demo
+git checkout -b smoke-test && git commit --allow-empty -m smoke && git push origin smoke-test
+git push origin --delete smoke-test
+```
+
+## 6. Local test cluster (kind + CloudNativePG)
+
+The cluster only checks that generated manifests are accepted. The deployer never applies to it. Docker must be running.
+
+```bash
+scripts/dev-cluster.sh up      # creates kind cluster "deployer-dev", installs pinned CloudNativePG, waits for ready
+scripts/dev-cluster.sh status
+scripts/dev-cluster.sh down    # deletes the cluster
+```
+
+Versions are pinned at the top of the script (Kubernetes node image and CloudNativePG release). `up` is safe to re-run.
+
+Check that server-side validation works. The valid manifest must pass and the invalid one must be rejected:
+
+```bash
+kubectl --context kind-deployer-dev apply --dry-run=server -f dev-cluster/smoke/valid-cnpg-cluster.yaml
+kubectl --context kind-deployer-dev apply --dry-run=server -f dev-cluster/smoke/invalid-cnpg-cluster.yaml
+```
+
 ## What happens when it is not set up
 
 If `gh` is missing, not logged in, or the network is down, both modes stop with a plain-language message and a non-zero exit code. There is no offline mode and nothing is pushed.
