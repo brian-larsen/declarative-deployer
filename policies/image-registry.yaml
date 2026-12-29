@@ -1,0 +1,11 @@
+id: image-registry
+description: Images must come from the organisation's approved registry. Dev only warns so developers can try public images.
+applies_to: [pod, deployment]
+severity:
+  dev: warning
+  test: error
+  prod: error
+params:
+  allowed_prefixes:
+    - registry.example.com/
+message: "Image '{image}' is not from an approved registry. Allowed: {allowed_prefixes}."

@@ -1,0 +1,13 @@
+id: database-version
+description: Only PostgreSQL major versions SRE has qualified may be requested. Prod lags non-prod by one version.
+applies_to: [database]
+severity:
+  dev: error
+  test: error
+  prod: error
+params:
+  allowed_versions:
+    dev: ["15", "16", "17"]
+    test: ["15", "16", "17"]
+    prod: ["15", "16"]
+message: "PostgreSQL version '{version}' is not allowed in {environment}. Allowed: {allowed_versions}."

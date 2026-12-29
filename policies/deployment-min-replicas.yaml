@@ -1,0 +1,10 @@
+id: deployment-min-replicas
+description: Production deployments need redundancy so one pod failure or node drain does not cause an outage.
+applies_to: [deployment]
+severity:
+  dev: off
+  test: off
+  prod: error
+params:
+  min_replicas: 2
+message: "Deployment '{id}' has {replicas} replica(s); production needs at least {min_replicas}."

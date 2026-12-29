@@ -72,9 +72,15 @@ resources:
 
 **Errors and warnings.** Errors block both modes and give a non-zero exit code in dry run and apply. Warnings never block; apply also puts them in the pull request body.
 
-**Starter policies** (placeholders for SRE to replace, held as files in this repo):
-1. An image with no tag or the `latest` tag is a warning in dev and test and an error in prod.
-2. A deployment in prod needs at least 2 replicas.
+**Starter policies** (XPLAT-17; placeholders for SRE to replace, one YAML file each in `policies/`, how to add one in `policies/README.md`):
+1. `image-tag`: no tag or `latest` is a warning in dev and test and an error in prod.
+2. `deployment-min-replicas`: a deployment in prod needs at least 2 replicas.
+3. `image-registry`: images must start with `registry.example.com/`; warning in dev, error in test and prod.
+4. `replica-ceiling`: at most 3 replicas in dev, 5 in test, 20 in prod.
+5. `database-version`: PostgreSQL 15, 16 or 17; prod allows only 15 and 16.
+6. `database-id-length`: database IDs at most 40 characters and starting with a letter.
+
+The 40 is confirmed against CloudNativePG: the operator rejects Cluster names over 50 characters and requires a DNS-1035 label, so 40 leaves 10 characters of margin for derived names. A run on the local test cluster remains a checklist item.
 
 **Manifest repository layout.** One file per Resource at `resources/<id>.yaml`, possibly holding several Kubernetes documents. Every object carries the labels `declarative-deployer/environment` and `declarative-deployer/kind`, so the validator can read an existing resource's environment and kind from main. The validator ignores everything else in the repository.
 
@@ -106,8 +112,7 @@ resources:
 - Once the full UI app exists: check the cluster for the required database operator, then either install it automatically or open a PR in a repo for SRE review before an orchestrator processes the generated files.
 
 ## Open questions
-- The database ID limit of 40 characters is a starting value, to be confirmed against the CloudNativePG operator's suffixes on the local test cluster.
-- Policies beyond the two starter rules, including any per-team differences, are not defined yet. The SRE team will define them.
+- Policies beyond the six starter rules, including production-specific and per-team differences, are not defined yet. The SRE team will define them.
 - How application developers (not the SRE team building the tool) get `gh` credentials is not decided. The SRE team's local setup is decided (XPLAT-16): see [local-setup.md](local-setup.md).
 
 ## Notes for later

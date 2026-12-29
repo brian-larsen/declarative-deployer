@@ -1,0 +1,8 @@
+id: image-tag
+description: Images must carry a pinned tag. A missing tag or `latest` makes deployments unrepeatable.
+applies_to: [pod, deployment]
+severity:
+  dev: warning
+  test: warning
+  prod: error
+message: "Image '{image}' has no tag or uses 'latest'. Pin a version, for example ':1.4.0'."

@@ -23,7 +23,7 @@ Every resource has `kind` and `id`. The other fields depend on the kind.
 
 ### Field notes
 
-- `id`: the Resource ID. A valid Kubernetes name, at most 63 characters, and at most 40 for databases. Unique across all kinds and environments (ADR 0005), so a deployment and its service need different IDs.
+- `id`: the Resource ID. A valid Kubernetes name, at most 63 characters, and at most 40 for databases, which must also start with a letter (CloudNativePG limit of 50, plus margin; see `policies/database-id-length.yaml`). Unique across all kinds and environments (ADR 0005), so a deployment and its service need different IDs.
 - `image`: a container image reference. A missing tag or the `latest` tag is a warning in dev and test and an error in prod.
 - `replicas`: a positive integer. A deployment in prod needs at least 2.
 - `version`: the PostgreSQL major version, written as a quoted string such as `"16"`.

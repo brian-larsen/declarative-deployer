@@ -40,6 +40,10 @@ _Avoid_: Stage, tier, target
 An SRE-owned rule or document that a **Declaration** must satisfy before **Manifests** are generated.
 _Avoid_: Rule, guardrail, constraint
 
+**Severity**:
+How a **Policy** treats a breach in a given **Environment**: off, warning (reported, never blocks) or error (blocks the request). A **Policy** is stricter for production when its **Severity** or limit is tighter there.
+_Avoid_: Level, priority
+
 **Manifest**:
 A generated Kubernetes file that describes exactly one **Resource** and could later be used to create it.
 _Avoid_: Output file, artifact, config

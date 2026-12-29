@@ -1,0 +1,13 @@
+id: replica-ceiling
+description: Caps replicas per deployment to guard against runaway requests; larger counts need SRE to agree capacity.
+applies_to: [deployment]
+severity:
+  dev: error
+  test: error
+  prod: error
+params:
+  max_replicas:
+    dev: 3
+    test: 5
+    prod: 20
+message: "Deployment '{id}' asks for {replicas} replicas; the {environment} limit is {max_replicas}."

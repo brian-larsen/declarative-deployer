@@ -1,0 +1,15 @@
+id: database-id-length
+description: >
+  Database IDs become CloudNativePG Cluster names. The operator rejects names over
+  50 characters and requires a DNS-1035 label (must start with a letter), and it derives
+  further names from the Cluster name (-rw, -ro, -r, -app, -superuser, -<n>-initdb).
+  40 keeps 10 characters of margin under the operator's hard limit.
+applies_to: [database]
+severity:
+  dev: error
+  test: error
+  prod: error
+params:
+  max_length: 40
+  must_start_with_letter: true
+message: "Database ID '{id}' is {length} characters; the limit is {max_length}, and it must start with a letter."
